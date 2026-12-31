@@ -179,11 +179,36 @@ async function main() {
   const note = document.getElementById('note');
   const params = new URLSearchParams(location.search);
   const d = params.get('d'), s = params.get('s');
+  const pNo = params.get('p'), pCode = params.get('c');
 
   function invalid(msg) {
     stamp.className = 'stamp bad';
     stamp.textContent = '✕ TIDAK VALID';
     note.textContent = msg;
+  }
+
+  if (pNo && pCode) {
+    // Short QR mode: check the official registry hosted with this page.
+    try {
+      const reg = await (await fetch('registry.json', { cache: 'no-store' })).json();
+      const entry = reg[pNo];
+      if (!entry || entry.code !== pCode) {
+        invalid('Pass ini tidak ada di registry resmi ONE\'EYE, atau kodenya salah.');
+        return;
+      }
+      stamp.className = 'stamp ok';
+      stamp.textContent = '✓ MEMBER ASLI';
+      nameEl.textContent = entry.name || '';
+      rows.innerHTML =
+        '<div class="row"><b>PASS NO.</b><span>#' + esc(pNo) + '</span></div>' +
+        '<div class="row"><b>MEMBER</b><span>' + esc(entry.type === 'OLD' ? 'OLD MEMBER' : 'NEW MEMBER') + '</span></div>' +
+        '<div class="row"><b>STATUS</b><span>ACTIVE</span></div>' +
+        (entry.issued ? '<div class="row"><b>DITERBITKAN</b><span>' + esc(entry.issued) + '</span></div>' : '');
+      note.textContent = 'Pass ini terdaftar resmi di registry ONE\'EYE Circle dengan kode verifikasi yang cocok.';
+    } catch (e) {
+      invalid('Registry verifikasi tidak bisa dimuat. Coba lagi sebentar.');
+    }
+    return;
   }
 
   if (!d || !s) {
